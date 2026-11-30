@@ -24,6 +24,8 @@ const config = {
   dbFile: env.DB_FILE || path.join(dataDir, 'shop.db'),
   port,
   baseUrl: publicUrl(),
+  // Only set when BASE_URL is given: the address every www/non-www twin redirects to.
+  canonicalHost: env.BASE_URL ? new URL(publicUrl()).host.toLowerCase() : '',
   production: env.NODE_ENV === 'production',
   trustProxy: env.TRUST_PROXY === 'true' || Boolean(env.RAILWAY_ENVIRONMENT),
   sessionSecret: env.SESSION_SECRET || '',

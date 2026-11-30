@@ -61,6 +61,16 @@ async function handle(req, res) {
   if (pathname === '/robots.txt') return web.send(req, res, 200, 'User-agent: *\nDisallow: /admin\nDisallow: /basket\nDisallow: /checkout\nDisallow: /order/\n', 'text/plain');
   if (pathname === '/healthz') return web.send(req, res, 200, 'ok', 'text/plain');
 
+  // ratfactory.co.uk → www.ratfactory.co.uk (or the reverse), so baskets and logins live on one address.
+  // Other hosts (e.g. the Railway address) are left alone as a fallback.
+  if (config.canonicalHost) {
+    const host = String(req.headers.host || '').toLowerCase();
+    const bare = (h) => h.replace(/^www\./, '');
+    if (host && host !== config.canonicalHost && bare(host) === bare(config.canonicalHost)) {
+      return web.redirect(res, config.baseUrl + req.url, req.method === 'GET' || req.method === 'HEAD' ? 301 : 308);
+    }
+  }
+
   // visitor / basket id
   let cartId = req.cookies.rf_cart;
   if (!cartId || !/^[\w-]{20,40}$/.test(cartId)) {
