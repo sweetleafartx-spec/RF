@@ -99,9 +99,10 @@ ${demo ? html`<div class="flash flash--info"><strong>Demo login</strong> (only o
 }
 
 // ---- dashboard ---------------------------------------------------------------
-function dashboard(ctx, { counts, recent, lowStock, revenue, lastSync }) {
+function dashboard(ctx, { counts, recent, lowStock, revenue, lastSync, backupDue }) {
   const tile = (n, label, href, tone = '') => html`<a class="tile${tone ? ' tile--' + tone : ''}" href="${href}"><b>${n}</b><span>${label}</span></a>`;
   const body = html`
+${backupDue ? html`<p class="flash flash--info">It's been a while since your last backup. <a href="/admin/settings/backup">Download one now</a> and keep it somewhere private.</p>` : ''}
 <div class="tiles">
   ${tile(counts.to_post, 'Paid, to post', '/admin/post', counts.to_post ? 'red' : '')}
   ${tile(counts.labelled, 'Labels made — confirm dispatch', '/admin/post#labelled', counts.labelled ? 'amber' : '')}
@@ -541,7 +542,7 @@ ${methods.map(methodForm)}
   return layout(ctx, { title: 'Postage', body, section: 'more', back: '/admin/more' });
 }
 
-function settings(ctx, { s, demoCount, lastSync }) {
+function settings(ctx, { s, demoCount, lastSync, lastBackup }) {
   const m = config.modes;
   const row = (name, ok, state, need) => html`<li class="conn conn--${ok ? 'ok' : 'off'}"><b>${name}</b><span>${state}</span>${need ? html`<p class="small muted">${need}</p>` : ''}</li>`;
   const body = html`
@@ -579,6 +580,13 @@ function settings(ctx, { s, demoCount, lastSync }) {
   </section>
   <div class="savebar"><button class="btn btn--primary btn--block">Save settings</button></div>
 </form>
+
+<section class="card" id="backup">
+  <h2>Backups</h2>
+  <p>Saves a copy of everything — products, orders, customer details and photos — as one file on your device. Railway's Hobby plan doesn't back up for you, so download one every week or two and keep it somewhere private.</p>
+  <p><a class="btn btn--primary" href="/admin/settings/backup">Download a backup</a></p>
+  <p class="muted small">Last backup: ${lastBackup ? dateUK(lastBackup) : 'never'}</p>
+</section>
 
 <section class="card">
   <h2>Your login</h2>

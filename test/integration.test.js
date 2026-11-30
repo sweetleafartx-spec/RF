@@ -255,3 +255,29 @@ test('forms without the security token are refused', async () => {
   const r = await b.go('POST', '/basket/add', { form: { variant: '1', qty: '1' } });
   assert.equal(r.status, 403);
 });
+
+test('admin backup downloads a complete, restorable archive', async () => {
+  const a = new Browser();
+  await a.csrf('/admin/login');
+  await a.post('/admin/login', { email: 'owner@example.test', password: 'correct horse battery' });
+  const h = { Cookie: Object.entries(a.cookies).map(([k, v]) => `${k}=${v}`).join('; ') };
+  const r = await fetch(base + '/admin/settings/backup', { headers: h });
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-disposition'), /rat-factory-backup-\d{4}-\d{2}-\d{2}\.tar\.gz/);
+  const buf = Buffer.from(await r.arrayBuffer());
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rf-restore-'));
+  fs.writeFileSync(path.join(dir, 'b.tar.gz'), buf);
+  require('child_process').execFileSync('tar', ['-xzf', 'b.tar.gz'], { cwd: dir });
+  assert.ok(fs.existsSync(path.join(dir, 'README.txt')));
+  const { DatabaseSync } = require('node:sqlite');
+  const copy = new DatabaseSync(path.join(dir, 'shop.db'));
+  assert.equal(copy.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+  assert.equal(copy.prepare('SELECT COUNT(*) AS n FROM products').get().n, db.get('SELECT COUNT(*) AS n FROM products').n);
+  assert.equal(copy.prepare('SELECT COUNT(*) AS n FROM orders').get().n, db.get('SELECT COUNT(*) AS n FROM orders').n);
+  const img = db.get('SELECT file FROM images LIMIT 1').file;
+  assert.ok(fs.existsSync(path.join(dir, 'uploads', img)), 'photos included');
+  assert.ok(db.getSetting('last_backup_at', null), 'backup time recorded');
+  // not available without logging in
+  const anon = await fetch(base + '/admin/settings/backup', { redirect: 'manual' });
+  assert.equal(anon.status, 303);
+});

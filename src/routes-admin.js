@@ -12,6 +12,7 @@ const clickdrop = require('./clickdrop');
 const shipping = require('./shipping');
 const email = require('./email');
 const seed = require('./seed');
+const backup = require('./backup');
 const views = require('./views/admin');
 const { lettering, unsupportedChars } = require('./lettering');
 const { send, redirect, cookie, clientIp } = require('./web');
@@ -78,6 +79,8 @@ module.exports = function adminRoutes(router) {
     page(req, res, views.dashboard(ctx, {
       counts: { to_post: orders.countOrders('to_post'), labelled: orders.countOrders('labelled'), awaiting: orders.countOrders('awaiting') },
       recent: orders.listOrders({ tab: 'paid', limit: 6 }), lowStock, revenue: { week }, lastSync: getSetting('clickdrop_last_sync', null),
+      backupDue: get('SELECT COUNT(*) AS n FROM products WHERE is_demo = 0').n + get("SELECT COUNT(*) AS n FROM orders WHERE payment_status != 'awaiting_payment'").n > 0
+        && (!getSetting('last_backup_at', null) || Date.now() - new Date(getSetting('last_backup_at', null)).getTime() > 14 * 864e5),
     }));
   });
 
@@ -460,6 +463,7 @@ module.exports = function adminRoutes(router) {
   const SETTING_KEYS = ['shop_notify_email', 'clickdrop_auto_send', 'clickdrop_auto_confirm', 'clickdrop_trading_name', 'packaging_weight_g', 'low_stock_threshold', 'auto_archive_sold_out', 'contact_email'];
   router.get('/admin/settings', (req, res, ctx) => page(req, res, views.settings(ctx, {
     s: settingsObj(SETTING_KEYS), demoCount: get('SELECT COUNT(*) AS n FROM products WHERE is_demo = 1').n, lastSync: getSetting('clickdrop_last_sync', null),
+    lastBackup: getSetting('last_backup_at', null),
   })));
   router.post('/admin/settings', (req, res) => {
     const b = req.body;
@@ -499,6 +503,14 @@ module.exports = function adminRoutes(router) {
       flash(res, 'ok', 'Password changed. Other devices have been logged out.');
     }
     redirect(res, '/admin/settings');
+  });
+  router.get('/admin/settings/backup', async (req, res) => {
+    const name = `rat-factory-backup-${new Date().toISOString().slice(0, 10)}.tar.gz`;
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/gzip');
+    res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    await backup.streamBackup(res);
   });
   router.post('/admin/settings/delete-demo', (req, res) => {
     const n = seed.deleteDemoProducts();
