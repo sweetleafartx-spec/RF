@@ -550,7 +550,9 @@ function settings(ctx, { s, demoCount, lastSync, lastBackup }) {
   <h2>Connections</h2>
   <ul class="conns">
     ${row('Card payments (Stripe)', m.payments === 'live', m.payments === 'live' ? 'Live — real payments' : m.payments === 'test' ? 'Test mode — no real money' : 'Simulated — not connected',
-    m.payments === 'live' ? '' : 'Needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET in the server settings. See the launch guide.')}
+    m.payments === 'live' ? '' : m.payments === 'test'
+      ? 'Connected with Stripe test keys. To take real payments, swap STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET for the live ones. See the launch guide.'
+      : 'Needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET in the server settings. See the launch guide.')}
     ${row('Order emails (Resend)', m.email === 'live', m.email === 'live' ? `Sending from ${config.email.from}` : 'Outbox only — emails are written but not sent',
     m.email === 'live' ? '' : 'Needs a domain, then RESEND_API_KEY and EMAIL_FROM.')}
     ${row('Royal Mail Click & Drop', m.clickDrop === 'live', m.clickDrop === 'live' ? `Connected${config.clickDrop.oba ? ' (OBA: label download on)' : ''}` : 'Simulated — not connected',
