@@ -1,0 +1,17 @@
+{
+  "name": "rat-factory-shop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rat Factory online shop: storefront, admin (phone app), Stripe, email and Royal Mail Click & Drop. No runtime dependencies.",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env --watch server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "check:browser": "node tools/browser-check.js http://localhost:3000 screenshots"
+  },
+  "license": "UNLICENSED"
+}
