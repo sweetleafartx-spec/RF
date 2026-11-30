@@ -112,7 +112,11 @@ async function confirmDispatch(orderIds, { trackingNumber, source = 'admin' } = 
         if (err) orders.addEvent(o.id, 'clickdrop_error', `Click & Drop didn't accept the despatched status: ${err.message || err.code}`);
         else orders.addEvent(o.id, 'clickdrop_despatched', 'Marked as despatched in Click & Drop.');
       } catch (err) {
-        orders.addEvent(o.id, 'clickdrop_error', `Couldn't update Click & Drop: ${err.message}`);
+        // Click & Drop refuses "despatched" until postage has been bought for the order.
+        const noLabel = /status that does not allow order despatching/i.test(err.message);
+        orders.addEvent(o.id, 'clickdrop_error', noLabel
+          ? "Click & Drop still shows this order as not despatched: it only allows that once postage has been bought and the label made there. The customer email went out as normal."
+          : `Couldn't update Click & Drop: ${err.message}`);
       }
     }
     const fresh = orders.getOrder(o.id);
