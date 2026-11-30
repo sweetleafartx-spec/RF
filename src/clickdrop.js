@@ -135,6 +135,9 @@ function validateOrder(o) {
   need(a.addressLine1, 'recipient.address.addressLine1', 'addressLine1 is required');
   need(a.city, 'recipient.address.city', 'city is required');
   need(a.countryCode && a.countryCode.length <= 3, 'recipient.address.countryCode', 'countryCode is required (max 3)');
+  const b = o.billing?.address || {};
+  need(b.addressLine1 && b.city && (b.fullName || b.companyName), 'billing.address', 'billing address (name, addressLine1, city) is required');
+  need(b.countryCode !== 'GB' || b.postcode, 'billing.address.postcode', 'billing postcode is required for UK orders');
   need(o.orderDate, 'orderDate', 'orderDate is required');
   need(o.subtotal != null && o.shippingCostCharged != null && o.total != null, 'total', 'subtotal, shippingCostCharged and total are required');
   need(!o.orderReference || o.orderReference.length <= 40, 'orderReference', 'orderReference max 40');
@@ -153,21 +156,25 @@ const cut = (s, n) => (s == null ? undefined : String(s).slice(0, n) || undefine
 
 function buildOrder(order, { tradingName } = {}) {
   const intl = order.country !== 'GB';
+  const contact = () => ({
+    address: {
+      fullName: cut(order.name, 210),
+      addressLine1: cut(order.address1, 100),
+      addressLine2: cut(order.address2, 100),
+      city: cut(order.city, 100),
+      county: cut(order.county, 100),
+      postcode: cut(order.postcode, 20),
+      countryCode: cut(order.country || 'GB', 3),
+    },
+    phoneNumber: cut(order.phone, 25),
+    emailAddress: cut(order.email, 254),
+  });
   return {
     orderReference: cut(order.number, 40),
-    recipient: {
-      address: {
-        fullName: cut(order.name, 210),
-        addressLine1: cut(order.address1, 100),
-        addressLine2: cut(order.address2, 100),
-        city: cut(order.city, 100),
-        county: cut(order.county, 100),
-        postcode: cut(order.postcode, 20),
-        countryCode: cut(order.country || 'GB', 3),
-      },
-      phoneNumber: cut(order.phone, 25),
-      emailAddress: cut(order.email, 254),
-    },
+    recipient: contact(),
+    // Click & Drop requires a billing address unless the integration copies it from
+    // the shipping address. The shop only collects one address, so send it as both.
+    billing: contact(),
     sender: tradingName ? { tradingName: cut(tradingName, 250) } : undefined,
     packages: [{
       weightInGrams: Math.min(30000, Math.max(1, order.weight_g || 1)),

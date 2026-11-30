@@ -128,6 +128,7 @@ test('guest checkout with Stripe (mock): stock limit, reservation, webhook, emai
   assert.ok(cdo, 'order created in Click & Drop');
   assert.equal(cdo.payload.recipient.address.postcode, 'BS1 4DJ');
   assert.equal(cdo.payload.recipient.address.fullName, 'Bea Buyer');
+  assert.equal(cdo.payload.billing.address.postcode, 'BS1 4DJ', 'Click & Drop requires a billing address');
   assert.equal(cdo.payload.packages[0].packageFormatIdentifier, 'largeLetter');
   assert.equal(cdo.payload.specialInstructions, 'Leave with neighbour');
   assert.equal(cd.calls[0].auth, 'cd-mock-key');

@@ -117,6 +117,10 @@ async function startClickDrop({ apiKey = 'cd-mock-key', oba = false } = {}) {
         if (!a.addressLine1) errors.push({ errorCode: 1, errorMessage: 'addressLine1 required', fields: [{ fieldName: 'addressLine1' }] });
         if (!a.city) errors.push({ errorCode: 1, errorMessage: 'city required', fields: [{ fieldName: 'city' }] });
         if (!a.countryCode || a.countryCode.length > 3) errors.push({ errorCode: 1, errorMessage: 'countryCode required', fields: [{ fieldName: 'countryCode' }] });
+        // The real API rejects orders without a billing address (seen live, 30 Nov 2026).
+        const b = o.billing?.address || {};
+        if (!b.addressLine1 || !b.city || !(b.fullName || b.companyName)) errors.push({ errorCode: 1, errorMessage: "'City' is required when 'AddressBookReference' is not provided [Billing.Address.City]" });
+        if (b.countryCode === 'GB' && !b.postcode) errors.push({ errorCode: 1, errorMessage: 'Billing address postcode is required for UK orders [Billing.Address.Postcode]' });
         if (!o.orderDate || o.subtotal == null || o.shippingCostCharged == null || o.total == null) errors.push({ errorCode: 2, errorMessage: 'orderDate, subtotal, shippingCostCharged, total required' });
         if ((o.orderReference || '').length > 40) errors.push({ errorCode: 3, errorMessage: 'orderReference too long' });
         for (const pk of o.packages || []) {
