@@ -422,7 +422,7 @@ module.exports = function adminRoutes(router) {
     send(req, res, 200, JSON.stringify({ html: lettering(text, { tag: 'div' }), unsupported: unsupportedChars(text) }), 'application/json');
   });
 
-  const PAGE_KEYS = ['contact_email', 'about_body', 'delivery_body', 'returns_body', 'privacy_body', 'terms_body'];
+  const PAGE_KEYS = ['contact_email', 'business_details', 'about_body', 'delivery_body', 'returns_body', 'privacy_body', 'terms_body'];
   router.get('/admin/pages', (req, res, ctx) => page(req, res, views.pages(ctx, { s: settingsObj(PAGE_KEYS) })));
   router.post('/admin/pages', (req, res) => {
     for (const k of PAGE_KEYS) setSetting(k, String(req.body[k] || '').slice(0, 20000).trim());

@@ -79,7 +79,9 @@ module.exports = function shopRoutes(router) {
   }
   router.get('/contact', (req, res, ctx) => {
     const email = getSetting('contact_email', '');
-    sendPage(req, res, views.textPage(ctx, { title: 'Contact', page: 'contact', text: `Email: ${email}\n\nWe usually reply within two working days.` }));
+    const business = getSetting('business_details', '');
+    sendPage(req, res, views.textPage(ctx, { title: 'Contact', page: 'contact',
+      text: `Email: ${email}\n\nWe usually reply within two working days.${business ? `\n\n## Postal address\n\n${business}` : ''}` }));
   });
 
   // ---- basket -------------------------------------------------------------

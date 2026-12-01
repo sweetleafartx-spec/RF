@@ -501,6 +501,7 @@ function pages(ctx, { s }) {
   ${csrfField(ctx)}
   <section class="card">
     <label class="field"><span>Contact email (shown in the footer and on emails)</span><input name="contact_email" type="email" value="${s.contact_email}"></label>
+    <label class="field"><span>Business name and address (shown on the Contact page and in the footer)</span><textarea name="business_details" rows="4" placeholder="Rat Factory is run by Your Name&#10;Street address&#10;Town&#10;Postcode">${s.business_details}</textarea><span class="hint">UK law requires online shops to show who runs the business and a real postal address (not a PO box). A virtual business address is fine.</span></label>
   </section>
   <section class="card"><h2>About</h2>${area('about_body', 'About page text', 8)}</section>
   <section class="card"><h2>Delivery</h2>${area('delivery_body', 'Delivery page text', 10)}</section>

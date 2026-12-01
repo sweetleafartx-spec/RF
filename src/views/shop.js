@@ -82,6 +82,7 @@ ${body}
     <div>
       <h2 class="site-footer__h">Contact</h2>
       <p><a href="mailto:${getSetting('contact_email', '')}">${getSetting('contact_email', '')}</a></p>
+      ${getSetting('business_details', '') ? html`<p class="site-footer__addr">${getSetting('business_details', '').split('\n').map((l, i) => html`${i ? raw('<br>') : ''}${l}`)}</p>` : ''}
     </div>
     <div>
       <h2 class="site-footer__h">Help</h2>
