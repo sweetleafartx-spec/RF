@@ -66,7 +66,14 @@ async function handle(req, res) {
   if (config.canonicalHost) {
     const host = String(req.headers.host || '').toLowerCase();
     const bare = (h) => h.replace(/^www\./, '');
-    if (host && host !== config.canonicalHost && bare(host) === bare(config.canonicalHost)) {
+    const ours = host && bare(host) === bare(config.canonicalHost);
+    // Railway's proxy says which protocol the visitor used.
+    const viaHttp = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'http';
+    const httpsSite = config.baseUrl.startsWith('https://');
+    // Tell browsers to always use https for this address (1 year) — stops
+    // "This site doesn't support a secure connection" warnings on later visits.
+    if (ours && httpsSite && !viaHttp) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+    if (ours && (host !== config.canonicalHost || (httpsSite && viaHttp))) {
       return web.redirect(res, config.baseUrl + req.url, req.method === 'GET' || req.method === 'HEAD' ? 301 : 308);
     }
   }
