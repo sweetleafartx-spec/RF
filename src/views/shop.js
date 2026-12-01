@@ -211,7 +211,7 @@ ${products.length ? grid(ctx, products, { archive: true }) : html`<p class="empt
   return layout(ctx, { title: 'Archive', body, page: 'archive' });
 }
 
-function product(ctx, { p, postageFrom, related }) {
+function product(ctx, { p, postageFrom, related, intl = false }) {
   const archived = p.status === 'archived';
   const buyable = p.status === 'active' && !p.soldOut;
   const variantsJson = JSON.stringify(p.variants.map((v) => ({ id: v.id, label: v.label, stock: Math.max(0, v.stock), price: v.price_pence == null ? p.price_pence : v.price_pence })));
@@ -269,7 +269,7 @@ function product(ctx, { p, postageFrom, related }) {
     <div class="product__desc">${paragraphs(p.description)}</div>
     ${!archived ? html`<div class="product__delivery">
       <h2>Delivery</h2>
-      <p>Posted with Royal Mail${postageFrom != null ? html` from <strong>${formatGBP(postageFrom)}</strong> (UK)` : ''}. Sent as a ${formatLabel(p.package_format).toLowerCase()}. <a href="/delivery">Delivery info</a> · <a href="/returns">Returns</a></p>
+      <p>Posted with Royal Mail${postageFrom != null ? html` from <strong>${formatGBP(postageFrom)}</strong> (UK)` : ''}. Sent as a ${formatLabel(p.package_format).toLowerCase()}.${intl ? (p.ships_worldwide ? ' Can be posted worldwide.' : ' UK delivery only.') : ''} <a href="/delivery">Delivery info</a> · <a href="/returns">Returns</a></p>
     </div>` : ''}
   </div>
 </article>
@@ -333,7 +333,7 @@ const COUNTRIES = [
 ];
 const countryName = (c) => (COUNTRIES.find((x) => x[0] === c) || [c, c])[1];
 
-function checkout(ctx, { d, options, intl, values, errors }) {
+function checkout(ctx, { d, options, intl, ukOnly = [], values, errors }) {
   const v = (k) => values[k] || '';
   const err = (k) => (errors[k] ? html`<span class="field__err" id="err-${k}">${errors[k]}</span>` : '');
   const field = (k, label, attrs = '', hint = '') => html`<label class="field${errors[k] ? ' field--err' : ''}"><span class="field__label">${label}</span>
@@ -363,7 +363,7 @@ ${errors._form ? html`<div class="flash flash--error" role="alert">${errors._for
       ${field('postcode', 'Postcode', 'autocomplete="postal-code" required')}
       ${intl ? html`<label class="field"><span class="field__label">Country</span>
         <select name="country" autocomplete="country" data-country>${COUNTRIES.map(([c, n]) => html`<option value="${c}"${(v('country') || 'GB') === c ? raw(' selected') : ''}>${n}</option>`)}</select></label>`
-    : html`<label class="field"><span class="field__label">Country</span><input value="United Kingdom" disabled><input type="hidden" name="country" value="GB"><span class="field__hint">We post within the UK.</span></label>`}
+    : html`<label class="field"><span class="field__label">Country</span><input value="United Kingdom" disabled><input type="hidden" name="country" value="GB"><span class="field__hint">${ukOnly.length ? `UK delivery only for: ${ukOnly.join(', ')}. Remove ${ukOnly.length > 1 ? 'them' : 'it'} to post abroad.` : 'We post within the UK.'}</span></label>`}
     </div>
     <h2 class="formhead">3. Postage</h2>
     <fieldset class="ship${errors.shipping ? ' field--err' : ''}">

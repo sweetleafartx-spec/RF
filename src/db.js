@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS products (
   package_format TEXT NOT NULL DEFAULT 'smallParcel',
   weight_g INTEGER NOT NULL DEFAULT 250,
   limited_note TEXT NOT NULL DEFAULT '',         -- e.g. "One-off", "Edition of 20"
+  ships_worldwide INTEGER NOT NULL DEFAULT 0,    -- 1 = can be posted outside the UK
   is_demo INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
@@ -158,6 +159,14 @@ const now = () => new Date().toISOString();
 
 function get(sql, ...params) { return db.prepare(sql).get(...params); }
 function all(sql, ...params) { return db.prepare(sql).all(...params); }
+
+// Columns added after the shop went live: add them to existing databases once.
+function addColumn(table, column, definition) {
+  if (!all(`PRAGMA table_info(${table})`).some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+addColumn('products', 'ships_worldwide', 'INTEGER NOT NULL DEFAULT 0');
 function run(sql, ...params) { return db.prepare(sql).run(...params); }
 
 let depth = 0;

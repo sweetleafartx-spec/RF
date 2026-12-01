@@ -62,7 +62,7 @@ module.exports = function shopRoutes(router) {
     const related = p.status === 'active'
       ? catalog.listProducts({ status: 'active', limit: 12 }).filter((x) => x.id !== p.id && !x.soldOut).slice(0, 3)
       : [];
-    sendPage(req, res, views.product(ctx, { p, postageFrom: shipping.fromPriceFor(p), related }));
+    sendPage(req, res, views.product(ctx, { p, postageFrom: shipping.fromPriceFor(p), related, intl: shipping.intlEnabled() }));
   });
 
   const pages = {
@@ -114,22 +114,25 @@ module.exports = function shopRoutes(router) {
   // ---- checkout -----------------------------------------------------------
   function checkoutData(req) {
     const d = cart.details(req.cartId);
+    const intl = shipping.intlAvailable(d.lines);
     const options = [
       ...shipping.optionsFor(d.lines, 'GB', d.subtotal),
-      ...(shipping.intlEnabled() ? shipping.optionsFor(d.lines, 'XX', d.subtotal) : []),
+      ...(intl ? shipping.optionsFor(d.lines, 'XX', d.subtotal) : []),
     ];
-    return { d, options, intl: shipping.intlEnabled() };
+    // International postage is on, but something in this basket is UK only.
+    const ukOnly = shipping.intlEnabled() && !intl ? d.lines.filter((l) => !l.product.ships_worldwide).map((l) => l.product.name) : [];
+    return { d, options, intl, ukOnly };
   }
 
   router.get('/checkout', (req, res, ctx) => {
-    const { d, options, intl } = checkoutData(req);
+    const { d, options, intl, ukOnly } = checkoutData(req);
     if (!d.lines.length) return redirect(res, '/basket');
     if (d.hasProblems) { setFlash(res, 'error', 'Some items in your basket have changed — please check before paying.'); return redirect(res, '/basket'); }
-    sendPage(req, res, views.checkout(ctx, { d, options, intl, values: { country: 'GB' }, errors: {} }));
+    sendPage(req, res, views.checkout(ctx, { d, options, intl, ukOnly, values: { country: 'GB' }, errors: {} }));
   });
 
   router.post('/checkout', async (req, res, ctx) => {
-    const { d, options, intl } = checkoutData(req);
+    const { d, options, intl, ukOnly } = checkoutData(req);
     if (!d.lines.length) return redirect(res, '/basket');
     const b = req.body;
     const values = {};
@@ -153,7 +156,7 @@ module.exports = function shopRoutes(router) {
     if (d.hasProblems) errors._form = 'Some items in your basket have changed. Please go back to your basket.';
     if (Object.keys(errors).length) {
       if (!errors._form) errors._form = 'Please check the highlighted details.';
-      return sendPage(req, res, views.checkout(ctx, { d, options, intl, values, errors }), 422);
+      return sendPage(req, res, views.checkout(ctx, { d, options, intl, ukOnly, values, errors }), 422);
     }
 
     // A new attempt replaces any unfinished one from this basket, releasing its stock.

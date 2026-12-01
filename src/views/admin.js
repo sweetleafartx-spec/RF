@@ -6,6 +6,7 @@ const { html, raw, esc } = require('../html');
 const { formatGBP, poundsInput, dateUK, PACKAGE_FORMATS, formatLabel } = require('../util');
 const { imageUrl } = require('../catalog');
 const { getSetting } = require('../db');
+const shipping = require('../shipping');
 const { countryName } = require('./shop');
 const ASSET_V = require('./assets').version;
 
@@ -391,6 +392,8 @@ ${p.is_demo ? html`<p class="flash flash--info">This is a demo product. Edit it 
       <label class="field"><span>Weight of one (grams)</span><input name="weight_g" type="number" min="1" inputmode="numeric" value="${p.weight_g || 250}"></label>
     </div>
     <p class="hint">Used to work out postage at checkout and sent to Click & Drop. Check Royal Mail's current size guide.</p>
+    <label class="check"><input type="checkbox" name="ships_worldwide" value="1"${p.ships_worldwide ? raw(' checked') : ''}> Can be posted worldwide</label>
+    <p class="hint">Unticked = UK only. Customers can only choose a country outside the UK when everything in their basket is ticked. International prices are on the Postage page${shipping.intlEnabled() ? '' : ' — international postage is switched off there at the moment'}.</p>
   </section>
 
   ${!isNew ? html`<section class="card">

@@ -76,6 +76,7 @@ function saveProduct(id, data) {
       package_format: data.package_format || 'smallParcel',
       weight_g: Math.max(1, data.weight_g || 1),
       limited_note: data.limited_note || '',
+      ships_worldwide: data.ships_worldwide ? 1 : 0,
     };
     if (id) {
       const before = get('SELECT * FROM products WHERE id = ?', id);
@@ -83,16 +84,16 @@ function saveProduct(id, data) {
       const slug = data.slug ? uniqueSlug(data.slug, id) : before.slug;
       const archivedAt = fields.status === 'archived' ? before.archived_at || t : null;
       run(`UPDATE products SET name=?, description=?, category=?, status=?, option_name=?, price_pence=?,
-           package_format=?, weight_g=?, limited_note=?, slug=?, updated_at=?, archived_at=? WHERE id=?`,
+           package_format=?, weight_g=?, limited_note=?, ships_worldwide=?, slug=?, updated_at=?, archived_at=? WHERE id=?`,
         fields.name, fields.description, fields.category, fields.status, fields.option_name, fields.price_pence,
-        fields.package_format, fields.weight_g, fields.limited_note, slug, t, archivedAt, id);
+        fields.package_format, fields.weight_g, fields.limited_note, fields.ships_worldwide, slug, t, archivedAt, id);
     } else {
       const slug = uniqueSlug(data.slug || fields.name);
       const r = run(`INSERT INTO products(slug, name, description, category, status, option_name, price_pence,
-           package_format, weight_g, limited_note, is_demo, created_at, updated_at, archived_at)
-           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+           package_format, weight_g, limited_note, ships_worldwide, is_demo, created_at, updated_at, archived_at)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         slug, fields.name, fields.description, fields.category, fields.status, fields.option_name, fields.price_pence,
-        fields.package_format, fields.weight_g, fields.limited_note, data.is_demo ? 1 : 0, data.created_at || t, t,
+        fields.package_format, fields.weight_g, fields.limited_note, fields.ships_worldwide, data.is_demo ? 1 : 0, data.created_at || t, t,
         fields.status === 'archived' ? t : null);
       id = Number(r.lastInsertRowid);
     }

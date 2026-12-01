@@ -34,10 +34,14 @@ function priceFor(m, format, subtotal) {
   return price;
 }
 
+// Everything in the basket is allowed to leave the UK (set per product).
+function worldwideOk(lines) { return lines.length > 0 && lines.every((l) => l.product.ships_worldwide); }
+
 // Methods that can carry this basket to this country, with prices.
 function optionsFor(lines, country = 'GB', subtotal = 0) {
   const parcel = parcelFor(lines);
   const zone = country === 'GB' ? 'UK' : 'INTL';
+  if (zone === 'INTL' && !worldwideOk(lines)) return [];
   return methods()
     .filter((m) => m.zone === zone)
     .map((m) => ({ ...m, price: priceFor(m, parcel.format, subtotal), parcel }))
@@ -45,6 +49,8 @@ function optionsFor(lines, country = 'GB', subtotal = 0) {
 }
 
 function intlEnabled() { return methods().some((m) => m.zone === 'INTL'); }
+// Can this basket be sent abroad at all?
+function intlAvailable(lines) { return intlEnabled() && worldwideOk(lines); }
 
 function save(id, m) {
   const vals = [m.name, m.description || '', m.zone === 'INTL' ? 'INTL' : 'UK', m.service_code || '',
@@ -68,4 +74,4 @@ function fromPriceFor(product) {
   return prices.length ? Math.min(...prices) : null;
 }
 
-module.exports = { methods, method, parcelFor, priceFor, optionsFor, intlEnabled, save, remove, fromPriceFor };
+module.exports = { methods, method, parcelFor, priceFor, optionsFor, intlEnabled, intlAvailable, worldwideOk, save, remove, fromPriceFor };

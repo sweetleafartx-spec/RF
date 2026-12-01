@@ -35,7 +35,7 @@ function product(stock, opts = {}) {
   const id = catalog.saveProduct(null, {
     name: opts.name || `Thing ${Math.random().toString(36).slice(2, 7)}`, status: 'active', price_pence: opts.price || 1000,
     package_format: opts.fmt || 'largeLetter', weight_g: 100, option_name: opts.option || '',
-    variants: opts.variants || [{ stock }],
+    variants: opts.variants || [{ stock }], ships_worldwide: opts.worldwide,
   });
   return catalog.getProduct(id);
 }
@@ -158,6 +158,32 @@ test('postage uses the largest item size and weight', () => {
   assert.ok(opts.length >= 1);
   assert.equal(opts[0].price, 895);
   assert.equal(shipping.optionsFor(lines, 'FR', 0).length, 0); // international off by default
+});
+
+test('worldwide postage is per product: one UK-only item keeps the whole basket in the UK', () => {
+  const intl = shipping.methods({ activeOnly: false }).find((m) => m.zone === 'INTL');
+  shipping.save(intl.id, { ...intl, active: true });
+  try {
+    const abroad = product(5, { worldwide: true });
+    const ukOnly = product(5);
+    assert.equal(catalog.getProduct(abroad.id).ships_worldwide, 1);
+    assert.equal(catalog.getProduct(ukOnly.id).ships_worldwide, 0);
+
+    const fine = [{ product: abroad, qty: 1 }];
+    const mixed = [{ product: abroad, qty: 1 }, { product: ukOnly, qty: 1 }];
+    assert.ok(shipping.optionsFor(fine, 'FR', 0).length >= 1);
+    assert.equal(shipping.intlAvailable(fine), true);
+    assert.equal(shipping.optionsFor(mixed, 'FR', 0).length, 0);
+    assert.equal(shipping.intlAvailable(mixed), false);
+    assert.ok(shipping.optionsFor(mixed, 'GB', 0).length >= 1, 'mixed baskets still post within the UK');
+
+    // The server refuses an international order for a UK-only item even if the form is tampered with.
+    const cartId = 'intl-test-' + Date.now();
+    cart.add(cartId, ukOnly.variants[0].id, 1);
+    assert.throws(() => orders.createFromCart(cartId, { ...customer, country: 'FR', postcode: '75001' }, intl.id), /delivery option/);
+  } finally {
+    shipping.save(intl.id, { ...intl, active: false });
+  }
 });
 
 test('Stripe webhook signature check', () => {

@@ -251,6 +251,7 @@ module.exports = function adminRoutes(router) {
       limited_note: String(body.limited_note || '').trim().slice(0, 30),
       package_format: PACKAGE_FORMATS.some((f) => f.id === body.package_format) ? body.package_format : 'smallParcel',
       weight_g: Math.max(1, int(body.weight_g, 250)),
+      ships_worldwide: body.ships_worldwide === '1',
       option_name: hasOptions ? String(body.option_name || 'Option').trim().slice(0, 30) || 'Option' : '',
       slug: body.slug ? String(body.slug).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80) : undefined,
     };
