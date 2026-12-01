@@ -186,6 +186,12 @@ test('worldwide postage is per product: one UK-only item keeps the whole basket 
   }
 });
 
+test('page text: headings, lists and paragraphs separate even without blank lines', () => {
+  const { paragraphs } = require('../src/html');
+  const out = String(paragraphs('## Postage\nEverything is posted.\n\nOnly these:\n- Stripe\n- Royal Mail\n\n## \nLoose <b>'));
+  assert.equal(out, '<h3>Postage</h3>\n<p>Everything is posted.</p>\n<p>Only these:</p>\n<ul><li>Stripe</li><li>Royal Mail</li></ul>\n<p>Loose &lt;b&gt;</p>');
+});
+
 test('Stripe webhook signature check', () => {
   const secret = 'whsec_test';
   const body = JSON.stringify({ id: 'evt_1', type: 'checkout.session.completed' });

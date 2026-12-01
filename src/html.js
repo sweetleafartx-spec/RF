@@ -33,14 +33,30 @@ const raw = (s) => new Raw(s == null ? '' : s);
 // Plain text with blank-line paragraphs and single line breaks -> safe HTML.
 function paragraphs(text) {
   const blocks = String(text || '').replace(/\r/g, '').split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
-  return raw(blocks.map((b) => {
-    if (/^(- |\* )/.test(b)) {
-      const items = b.split('\n').map((l) => l.replace(/^(- |\* )/, '').trim()).filter(Boolean);
-      return '<ul>' + items.map((i) => `<li>${linkify(esc(i))}</li>`).join('') + '</ul>';
+  // Within a block: "## " lines are headings, runs of "- " lines are lists, and
+  // everything else is a paragraph (single line breaks kept).
+  const out = [];
+  for (const b of blocks) {
+    let para = [];
+    let list = [];
+    const flushPara = () => { if (para.length) out.push(`<p>${para.map((l) => linkify(esc(l))).join('<br>')}</p>`); para = []; };
+    const flushList = () => { if (list.length) out.push('<ul>' + list.map((i) => `<li>${linkify(esc(i))}</li>`).join('') + '</ul>'); list = []; };
+    for (const line of b.split('\n').map((l) => l.trim()).filter(Boolean)) {
+      if (/^#{1,3}( |$)/.test(line)) {
+        flushPara(); flushList();
+        const text = line.replace(/^#{1,3}\s*/, '');
+        if (text) out.push(`<h3>${esc(text)}</h3>`);
+      } else if (/^(- |\* )/.test(line)) {
+        flushPara();
+        list.push(line.replace(/^(- |\* )/, '').trim());
+      } else {
+        flushList();
+        para.push(line);
+      }
     }
-    if (/^#{1,3} /.test(b)) return `<h3>${esc(b.replace(/^#{1,3} /, ''))}</h3>`;
-    return `<p>${linkify(esc(b)).replace(/\n/g, '<br>')}</p>`;
-  }).join('\n'));
+    flushPara(); flushList();
+  }
+  return raw(out.join('\n'));
 }
 
 function linkify(escaped) {
