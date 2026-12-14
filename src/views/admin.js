@@ -394,6 +394,7 @@ ${p.is_demo ? html`<p class="flash flash--info">This is a demo product. Edit it 
     <p class="hint">Used to work out postage at checkout and sent to Click & Drop. Check Royal Mail's current size guide.</p>
     <label class="check"><input type="checkbox" name="ships_worldwide" value="1"${p.ships_worldwide ? raw(' checked') : ''}> Can be posted worldwide</label>
     <p class="hint">Unticked = UK only. Customers can only choose a country outside the UK when everything in their basket is ticked. International prices are on the Postage page${shipping.intlEnabled() ? '' : ' — international postage is switched off there at the moment'}.</p>
+    ${p.id && shipping.abroadNeedsQuote(p) ? html`<p class="flash flash--error" role="alert">International postage has no price for a ${formatLabel(p.package_format).toLowerCase()}, so customers abroad can't buy this online — the shop asks them to email you for a quote. To sell it abroad, add a ${formatLabel(p.package_format).toLowerCase()} price to International on the <a href="/admin/shipping">Postage page</a>, or change the size above if it actually fits a smaller one.</p>` : ''}
   </section>
 
   ${!isNew ? html`<section class="card">

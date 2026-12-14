@@ -186,6 +186,30 @@ test('worldwide postage is per product: one UK-only item keeps the whole basket 
   }
 });
 
+test('worldwide item too big for international postage: no empty postage list, asks for a quote instead', () => {
+  const intl = shipping.methods({ activeOnly: false }).find((m) => m.zone === 'INTL');
+  shipping.save(intl.id, { ...intl, active: true, price_medium_parcel: null });
+  try {
+    // Seen live (Dec 2026): a medium parcel ticked for worldwide, International has no medium-parcel price.
+    const big = product(1, { worldwide: true, fmt: 'mediumParcel' });
+    const small = product(1, { worldwide: true, fmt: 'smallParcel' });
+    assert.equal(shipping.optionsFor([{ product: big, qty: 1 }], 'AU', 0).length, 0);
+    assert.equal(shipping.intlAvailable([{ product: big, qty: 1 }]), false, 'no country list offered');
+    assert.equal(shipping.abroadNeedsQuote(big), true);
+    assert.equal(shipping.intlAvailable([{ product: small, qty: 1 }]), true);
+    assert.equal(shipping.abroadNeedsQuote(small), false);
+    // The big item pulls the whole basket up to a medium parcel.
+    assert.equal(shipping.intlAvailable([{ product: small, qty: 1 }, { product: big, qty: 1 }]), false);
+
+    // Once a medium-parcel price is added, it can go abroad.
+    shipping.save(intl.id, { ...intl, active: true, price_medium_parcel: 4500 });
+    assert.equal(shipping.intlAvailable([{ product: big, qty: 1 }]), true);
+    assert.equal(shipping.abroadNeedsQuote(big), false);
+  } finally {
+    shipping.save(intl.id, { ...intl, active: false });
+  }
+});
+
 test('page text: headings, lists and paragraphs separate even without blank lines', () => {
   const { paragraphs } = require('../src/html');
   const out = String(paragraphs('## Postage\nEverything is posted.\n\nOnly these:\n- Stripe\n- Royal Mail\n\n## \nLoose <b>'));
