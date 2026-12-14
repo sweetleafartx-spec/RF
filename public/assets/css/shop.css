@@ -566,5 +566,3 @@ a.hero__media:hover .hero__tag { background: var(--red); }
   .site-header, .site-footer, .mode-banner, .toast { display: none; }
   body { background: #fff; }
 }
-
-.ship__none { margin: 8px 0 0; padding: 12px; border: var(--line); background: var(--cream, #f4ecd8); font-weight: 700; }

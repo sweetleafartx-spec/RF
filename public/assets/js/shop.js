@@ -167,8 +167,6 @@
         if (!show && r.checked) r.checked = false;
         if (show && !firstVisible) firstVisible = r;
       });
-      var none = co.querySelector('[data-ship-none]');
-      if (none) none.hidden = !!firstVisible;
       var checked = co.querySelector('[name="shipping"]:checked');
       if (!checked && firstVisible) { firstVisible.checked = true; checked = firstVisible; }
       if (checked && shipTotal && grand) {

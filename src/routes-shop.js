@@ -62,7 +62,7 @@ module.exports = function shopRoutes(router) {
     const related = p.status === 'active'
       ? catalog.listProducts({ status: 'active', limit: 12 }).filter((x) => x.id !== p.id && !x.soldOut).slice(0, 3)
       : [];
-    sendPage(req, res, views.product(ctx, { p, postageFrom: shipping.fromPriceFor(p), related, intl: shipping.intlEnabled(), abroad: shipping.intlAvailable([{ product: p, qty: 1 }]), quote: shipping.abroadNeedsQuote(p) }));
+    sendPage(req, res, views.product(ctx, { p, postageFrom: shipping.fromPriceFor(p), related, intl: shipping.intlEnabled() }));
   });
 
   const pages = {
@@ -122,9 +122,7 @@ module.exports = function shopRoutes(router) {
       ...(intl ? shipping.optionsFor(d.lines, 'XX', d.subtotal) : []),
     ];
     // International postage is on, but something in this basket is UK only.
-    const ukOnly = shipping.intlEnabled() && !intl
-      ? d.lines.filter((l) => !shipping.intlAvailable([{ product: l.product, qty: 1 }])).map((l) => l.product.name)
-      : [];
+    const ukOnly = shipping.intlEnabled() && !intl ? d.lines.filter((l) => !l.product.ships_worldwide).map((l) => l.product.name) : [];
     return { d, options, intl, ukOnly };
   }
 

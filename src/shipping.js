@@ -49,13 +49,8 @@ function optionsFor(lines, country = 'GB', subtotal = 0) {
 }
 
 function intlEnabled() { return methods().some((m) => m.zone === 'INTL'); }
-// Can this basket be sent abroad at all? It must be allowed (every item ticked)
-// AND international postage must have a price for its size.
-function intlAvailable(lines) { return intlEnabled() && worldwideOk(lines) && optionsFor(lines, 'XX').length > 0; }
-// Ticked for worldwide, but no international price for its size (e.g. a medium parcel).
-function abroadNeedsQuote(product) {
-  return intlEnabled() && !!product.ships_worldwide && !intlAvailable([{ product, qty: 1 }]);
-}
+// Can this basket be sent abroad at all?
+function intlAvailable(lines) { return intlEnabled() && worldwideOk(lines); }
 
 function save(id, m) {
   const vals = [m.name, m.description || '', m.zone === 'INTL' ? 'INTL' : 'UK', m.service_code || '',
@@ -79,4 +74,4 @@ function fromPriceFor(product) {
   return prices.length ? Math.min(...prices) : null;
 }
 
-module.exports = { methods, method, parcelFor, priceFor, optionsFor, intlEnabled, intlAvailable, abroadNeedsQuote, worldwideOk, save, remove, fromPriceFor };
+module.exports = { methods, method, parcelFor, priceFor, optionsFor, intlEnabled, intlAvailable, worldwideOk, save, remove, fromPriceFor };
