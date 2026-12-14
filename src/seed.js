@@ -83,7 +83,14 @@ function ensureDefaults() {
     shipping.save(null, { name: 'Royal Mail Tracked 24', description: 'Aims to deliver the next working day after posting', zone: 'UK', service_code: '',
       price_letter: null, price_large_letter: 450, price_small_parcel: 595, price_medium_parcel: 1095, free_over_pence: null, active: true, sort: 2 });
     shipping.save(null, { name: 'Royal Mail International Tracked', description: 'Delivery times vary by country', zone: 'INTL', service_code: '',
-      price_letter: null, price_large_letter: 995, price_small_parcel: 1695, price_medium_parcel: null, free_over_pence: null, active: false, sort: 3 });
+      price_letter: null, price_large_letter: 995, price_small_parcel: 1695, price_medium_parcel: 3995, free_over_pence: null, active: false, sort: 3 });
+  }
+  // Once only (Dec 2026): international medium parcels (Royal Mail International Tracked
+  // Heavier). After this the price is the owner's to change on the Postage page.
+  if (!getSetting('intl_medium_price_added')) {
+    const intl = get("SELECT id FROM shipping_methods WHERE zone = 'INTL' AND price_medium_parcel IS NULL ORDER BY sort, id LIMIT 1");
+    if (intl) run('UPDATE shipping_methods SET price_medium_parcel = 3995 WHERE id = ?', intl.id);
+    setSetting('intl_medium_price_added', '1');
   }
 }
 
