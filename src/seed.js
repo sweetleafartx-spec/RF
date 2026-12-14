@@ -83,7 +83,7 @@ function ensureDefaults() {
     shipping.save(null, { name: 'Royal Mail Tracked 24', description: 'Aims to deliver the next working day after posting', zone: 'UK', service_code: '',
       price_letter: null, price_large_letter: 450, price_small_parcel: 595, price_medium_parcel: 1095, free_over_pence: null, active: true, sort: 2 });
     shipping.save(null, { name: 'Royal Mail International Tracked', description: 'Delivery times vary by country', zone: 'INTL', service_code: '',
-      price_letter: null, price_large_letter: 995, price_small_parcel: 1695, price_medium_parcel: 2830, free_over_pence: null, active: false, sort: 3 });
+      price_letter: null, price_large_letter: 995, price_small_parcel: 1200, price_medium_parcel: 2830, free_over_pence: null, active: false, sort: 3 });
   }
   // Once only (Dec 2026): international medium parcels (Royal Mail International Tracked
   // Heavier). After this the price is the owner's to change on the Postage page.
@@ -96,6 +96,11 @@ function ensureDefaults() {
   if (!getSetting('intl_medium_price_2830')) {
     run("UPDATE shipping_methods SET price_medium_parcel = 2830 WHERE zone = 'INTL' AND price_medium_parcel = 3995");
     setSetting('intl_medium_price_2830', '1');
+  }
+  // Once only (14 Dec 2026): owner's price for international small parcels is £12.00.
+  if (!getSetting('intl_small_price_1200')) {
+    run("UPDATE shipping_methods SET price_small_parcel = 1200 WHERE zone = 'INTL' AND price_small_parcel = 1695");
+    setSetting('intl_small_price_1200', '1');
   }
 }
 
